@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # Node 1: The Entry Point (Gateway)
+  gateway:
+    build: .
+    container_name: aeromesh-gateway
+    environment:
+      - RUST_LOG=info
+    networks:
+      mesh_net:
+        ipv4_address: 172.20.0.2
+    ports:
+      - "8080:8080" 
+      - "8081:8081" 
+      - "8082:8082" 
+    command: >
+      aeromesh 
+      --port 8080 
+      --gossip-peer 172.20.0.3:8081 
+      --origin 127.0.0.1:9999
+
+  # Node 2: The Exit Point (Egress)
+  egress:
+    build: .
+    container_name: aeromesh-egress
+    environment:
+      - RUST_LOG=info
+    networks:
+      mesh_net:
+        ipv4_address: 172.20.0.3
+    ports:
+      - "9090:8080"
+    command: >
+      aeromesh 
+      --port 8080 
+      --gossip-peer 172.20.0.2:8081 
+      --origin 1.1.1.1:80
+
+networks:
+  mesh_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
